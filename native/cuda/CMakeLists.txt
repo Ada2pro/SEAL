@@ -4,6 +4,8 @@ find_package(CUDAToolkit 11.2 REQUIRED)
 
 add_library(seal_cuda STATIC
     src/arithmetic.cu
+    src/ntt.cu
+    src/ntttables.cpp
     src/runtime.cpp)
 add_library(SEAL::seal_cuda ALIAS seal_cuda)
 target_compile_features(seal_cuda PUBLIC cxx_std_17 PRIVATE cuda_std_17)
@@ -16,7 +18,7 @@ else()
 endif()
 
 if(SEAL_BUILD_TESTS)
-    add_executable(seal_cuda_test tests/arithmetic.cpp)
+    add_executable(seal_cuda_test tests/arithmetic.cpp tests/ntt.cpp)
     target_include_directories(seal_cuda_test PRIVATE src)
     target_link_libraries(seal_cuda_test PRIVATE SEAL::seal_cuda CUDA::cudart GTest::gtest_main)
 endif()
