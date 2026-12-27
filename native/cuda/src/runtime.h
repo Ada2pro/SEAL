@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include <cuda_runtime_api.h>
 #include <cstddef>
+#include <cuda_runtime_api.h>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -133,7 +133,9 @@ namespace seal::cuda::detail
                 throw std::invalid_argument("invalid CUDA download");
             }
             stream_.check_device();
-            check(cudaMemcpyAsync(destination, data_, count * sizeof(T), cudaMemcpyDeviceToHost, stream_.get()), "download");
+            check(
+                cudaMemcpyAsync(destination, data_, count * sizeof(T), cudaMemcpyDeviceToHost, stream_.get()),
+                "download");
             stream_.synchronize();
         }
 
@@ -142,4 +144,4 @@ namespace seal::cuda::detail
         T *data_ = nullptr;
         std::size_t capacity_ = 0;
     };
-}
+} // namespace seal::cuda::detail

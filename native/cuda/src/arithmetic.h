@@ -2,9 +2,9 @@
 
 #pragma once
 
-#include <cuda_runtime_api.h>
 #include <cstddef>
 #include <cstdint>
+#include <cuda_runtime_api.h>
 
 namespace seal::cuda::detail
 {
@@ -37,6 +37,7 @@ namespace seal::cuda::detail
         sub,
         negate,
         product,
+        product_plain,
         scalar,
         reduce
     };
@@ -45,4 +46,4 @@ namespace seal::cuda::detail
     void arithmetic(
         Operation operation, Shape shape, const Prime *primes, const Word *left, const Word *right, Word *result,
         cudaStream_t stream, const Multiplier *scalars = nullptr);
-}
+} // namespace seal::cuda::detail

@@ -1,0 +1,8 @@
+# Licensed under the MIT license.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(SEAL @SEAL_VERSION@ EXACT CONFIG)
+find_dependency(CUDAToolkit 11.3)
+include("${CMAKE_CURRENT_LIST_DIR}/SEALCudaTargets.cmake")

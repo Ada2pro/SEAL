@@ -60,4 +60,4 @@ namespace seal::cuda::detail
     {
         return subtract_if_ge(multiply_lazy(a, b, q), q);
     }
-}
+} // namespace seal::cuda::detail
