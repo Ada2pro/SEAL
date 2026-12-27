@@ -140,7 +140,9 @@ namespace
 
     TEST(CUDALinear, IndependentEmbeddingDirections)
     {
-        auto context = parameters(16384, { 54, 44, 44, 44, 44, 44, 44, 44, 52 });
+        // Keep the special prime larger than every data prime. A smaller special prime
+        // increases key switching noise in the split channels, especially at the first slots.
+        auto context = parameters(16384, { 54, 44, 44, 44, 44, 44, 44, 44, 60 });
         ASSERT_TRUE(context.parameters_set());
         KeyGenerator generator(context);
         Encryptor encryptor(context, generator.secret_key());

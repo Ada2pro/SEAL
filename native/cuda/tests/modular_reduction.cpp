@@ -1,6 +1,6 @@
 // Licensed under the MIT license.
 
-#include "seal/cuda/modular_reduction.h"
+#include "seal/cuda/bootstrap.h"
 #include "seal/seal.h"
 #include "seal/util/ntt.h"
 #include <algorithm>
@@ -17,6 +17,30 @@ namespace sc = seal::cuda;
 
 namespace
 {
+    TEST(CUDABootstrap, CheckLayoutsBeforePreparation)
+    {
+        EXPECT_THROW(bootstrap_example(0), invalid_argument);
+        EXPECT_THROW(bootstrap_example(3), invalid_argument);
+        for (size_t levels : { 1U, 2U })
+        {
+            auto example = bootstrap_example(levels);
+            SEALContext context(example.encryption);
+            ASSERT_TRUE(context.parameters_set());
+            EXPECT_EQ(context.key_context_data()->qualifiers().sec_level, sec_level_type::tc128);
+            EXPECT_EQ(context.first_context_data()->chain_index(), 16 + levels);
+            sc::DeviceContext device(context);
+            auto p = example.circuit;
+            p.scale *= 2;
+            EXPECT_THROW(BootstrapPlan(device, p), invalid_argument);
+            p = example.circuit;
+            p.eval_mod.double_angles += levels;
+            EXPECT_THROW(BootstrapPlan(device, p), invalid_argument);
+            p = example.circuit;
+            p.coeff_to_slot.clear();
+            EXPECT_THROW(BootstrapPlan(device, p), invalid_argument);
+        }
+    }
+
     TEST(CUDABootstrap, CenteredRaise)
     {
         EncryptionParameters parms(scheme_type::ckks);

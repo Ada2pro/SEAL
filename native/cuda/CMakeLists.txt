@@ -29,14 +29,15 @@ endif()
 
 option(SEAL_BUILD_CUDA_BOOTSTRAP "Build the experimental CUDA CKKS circuits" OFF)
 if(SEAL_BUILD_CUDA_BOOTSTRAP)
-    add_library(seal_cuda_ckks STATIC ckks/dft.cpp ckks/eval_mod.cpp ckks/linear_transform.cpp ckks/modulus_raise.cpp)
+    add_library(seal_cuda_ckks STATIC
+        ckks/bootstrap.cpp ckks/dft.cpp ckks/eval_mod.cpp ckks/linear_transform.cpp ckks/modulus_raise.cpp)
     add_library(SEAL::seal_cuda_ckks ALIAS seal_cuda_ckks)
     target_compile_features(seal_cuda_ckks PUBLIC cxx_std_17)
     target_include_directories(seal_cuda_ckks PRIVATE src)
     set_target_properties(seal_cuda_ckks PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(seal_cuda_ckks PUBLIC SEAL::seal_cuda PRIVATE CUDA::cudart)
     install(TARGETS seal_cuda_ckks EXPORT SEALCudaTargets ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
-    install(FILES include/seal/cuda/linear_transform.h include/seal/cuda/modular_reduction.h
+    install(FILES include/seal/cuda/bootstrap.h include/seal/cuda/linear_transform.h include/seal/cuda/modular_reduction.h
         DESTINATION "${SEAL_INCLUDES_INSTALL_DIR}/seal/cuda")
 endif()
 
@@ -59,6 +60,10 @@ if(SEAL_BUILD_BENCH)
     endif()
     add_executable(seal_cuda_bench bench/weighted_sum.cpp bench/keys.cpp)
     target_link_libraries(seal_cuda_bench PRIVATE SEAL::seal_cuda benchmark::benchmark)
+    if(SEAL_BUILD_CUDA_BOOTSTRAP)
+        add_executable(seal_cuda_bootstrap_bench bench/bootstrap.cpp)
+        target_link_libraries(seal_cuda_bootstrap_bench PRIVATE SEAL::seal_cuda_ckks)
+    endif()
 endif()
 
 if(SEAL_BUILD_EXAMPLES)
@@ -66,6 +71,10 @@ if(SEAL_BUILD_EXAMPLES)
     target_link_libraries(seal_cuda_example PRIVATE SEAL::seal_cuda)
     add_executable(seal_cuda_distance examples/distance.cpp)
     target_link_libraries(seal_cuda_distance PRIVATE SEAL::seal_cuda)
+    if(SEAL_BUILD_CUDA_BOOTSTRAP)
+        add_executable(seal_cuda_bootstrap examples/bootstrap.cpp)
+        target_link_libraries(seal_cuda_bootstrap PRIVATE SEAL::seal_cuda_ckks)
+    endif()
 endif()
 
 # Keep CUDA dependencies out of the CPU package, even when both are installed.
