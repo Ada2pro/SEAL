@@ -5,6 +5,9 @@ It uses the existing SEAL context, parameter identifiers, 64-bit residues, plain
 Applications choose where to transfer data and can run a sequence of operations before returning to the host.
 The CPU library and its serialization format are unchanged.
 
+The separately enabled [experimental CKKS circuits](ckks/README.md) provide precomputed
+linear maps and a factorized CKKS embedding on top of this evaluator.
+
 ## Building
 
 Leave `SEAL_USE_CUDA` off for a CPU-only build.

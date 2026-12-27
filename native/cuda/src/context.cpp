@@ -9,6 +9,11 @@ using namespace std;
 
 namespace seal::cuda
 {
+    const SEALContext &DeviceContext::context() const noexcept
+    {
+        return state_->context;
+    }
+
     namespace detail
     {
         State::State(const SEALContext &source) : context(source)

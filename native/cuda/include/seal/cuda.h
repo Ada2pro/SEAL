@@ -109,6 +109,9 @@ namespace seal::cuda
 
         DeviceContext &operator=(const DeviceContext &) = default;
 
+        /** Access the host parameters used for planning and preparing plaintexts. */
+        const SEALContext &context() const noexcept;
+
         /** Validate and copy an object. The source can be released on return. */
         DeviceCiphertext upload(const Ciphertext &source) const;
 
