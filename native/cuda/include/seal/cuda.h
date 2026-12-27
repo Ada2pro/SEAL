@@ -3,7 +3,9 @@
 #pragma once
 
 #include "seal/ciphertext.h"
+#include "seal/galoiskeys.h"
 #include "seal/plaintext.h"
+#include "seal/relinkeys.h"
 #include <memory>
 #include <type_traits>
 
@@ -13,6 +15,7 @@ namespace seal::cuda
     {
         struct State;
         struct Storage;
+        struct KeyStorage;
     } // namespace detail
 
     /**
@@ -59,6 +62,39 @@ namespace seal::cuda
     using DeviceCiphertext = DeviceObject<Ciphertext>;
     using DevicePlaintext = DeviceObject<Plaintext>;
 
+    /** Evaluation keys imported from their native SEAL representations. */
+    template <typename Host>
+    class DeviceKeys
+    {
+        static_assert(std::is_same_v<Host, RelinKeys> || std::is_same_v<Host, GaloisKeys>);
+
+    public:
+        DeviceKeys() noexcept;
+
+        ~DeviceKeys();
+
+        DeviceKeys(DeviceKeys &&) noexcept;
+
+        DeviceKeys &operator=(DeviceKeys &&) noexcept;
+
+        DeviceKeys(const DeviceKeys &) = delete;
+
+        DeviceKeys &operator=(const DeviceKeys &) = delete;
+
+        std::size_t size() const noexcept;
+
+        std::size_t bytes() const noexcept;
+
+    private:
+        friend class DeviceContext;
+        friend class Evaluator;
+
+        std::unique_ptr<detail::KeyStorage> storage_;
+    };
+
+    using DeviceRelinKeys = DeviceKeys<RelinKeys>;
+    using DeviceGaloisKeys = DeviceKeys<GaloisKeys>;
+
     /**
     A CKKS context, private device memory pool, and non-blocking stream on the current CUDA device.
     Copies share the stream. Serialize access to one context, including its objects and evaluators.
@@ -77,6 +113,16 @@ namespace seal::cuda
         DeviceCiphertext upload(const Ciphertext &source) const;
 
         DevicePlaintext upload(const Plaintext &source) const;
+
+        DeviceRelinKeys upload(const RelinKeys &source) const;
+
+        DeviceGaloisKeys upload(const GaloisKeys &source) const;
+
+        /** Append disjoint rotations, retaining the active moduli at max_level and the special prime. */
+        void append(const GaloisKeys &source, parms_id_type max_level, DeviceGaloisKeys &destination) const;
+
+        /** Prepare the per-prime NTT and modulus switching tables before timed evaluation. */
+        void prepare_transforms() const;
 
         void upload(const Ciphertext &source, DeviceCiphertext &destination) const;
 
@@ -124,6 +170,28 @@ namespace seal::cuda
         void multiply(const DeviceCiphertext &a, const DeviceCiphertext &b, DeviceCiphertext &destination) const;
 
         void square(const DeviceCiphertext &a, DeviceCiphertext &destination) const;
+
+        void rescale_to_next(const DeviceCiphertext &a, DeviceCiphertext &destination) const;
+
+        void mod_switch_to_next(const DeviceCiphertext &a, DeviceCiphertext &destination) const;
+
+        void mod_switch_to_next(const DevicePlaintext &a, DevicePlaintext &destination) const;
+
+        void mod_switch_to(const DeviceCiphertext &a, parms_id_type level, DeviceCiphertext &destination) const;
+
+        void mod_switch_to(const DevicePlaintext &a, parms_id_type level, DevicePlaintext &destination) const;
+
+        void relinearize(const DeviceCiphertext &a, const DeviceRelinKeys &keys, DeviceCiphertext &destination) const;
+
+        void apply_galois(
+            const DeviceCiphertext &a, std::uint32_t element, const DeviceGaloisKeys &keys,
+            DeviceCiphertext &destination) const;
+
+        void rotate_vector(
+            const DeviceCiphertext &a, int steps, const DeviceGaloisKeys &keys, DeviceCiphertext &destination) const;
+
+        void complex_conjugate(
+            const DeviceCiphertext &a, const DeviceGaloisKeys &keys, DeviceCiphertext &destination) const;
 
     private:
         std::shared_ptr<detail::State> state_;

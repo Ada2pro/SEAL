@@ -49,6 +49,13 @@ namespace seal::cuda::detail
         return reduce_wide(a * b, __umul64hi(a, b), p);
     }
 
+    __device__ __forceinline__ void add_product(Word x, Word y, Word &low, Word &high)
+    {
+        auto next = low + x * y;
+        high += __umul64hi(x, y) + static_cast<Word>(next < low);
+        low = next;
+    }
+
     // Shoup multiplication. For a < 2^64, b < q, quotient = floor(b * 2^64 / q),
     // the returned residue is less than 2q.
     __device__ __forceinline__ Word multiply_lazy(Word a, const Multiplier &b, Word q)

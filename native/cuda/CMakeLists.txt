@@ -8,8 +8,11 @@ add_library(seal_cuda STATIC
     src/context.cpp
     src/evaluate.cu
     src/evaluator.cpp
+    src/keys.cpp
+    src/levels.cpp
     src/ntt.cu
     src/ntttables.cpp
+    src/rns.cu
     src/runtime.cpp)
 add_library(SEAL::seal_cuda ALIAS seal_cuda)
 target_include_directories(seal_cuda PUBLIC
@@ -28,7 +31,7 @@ if(SEAL_BUILD_TESTS)
     if(NOT TARGET GTest::gtest_main)
         find_package(GTest CONFIG REQUIRED)
     endif()
-    add_executable(seal_cuda_test tests/arithmetic.cpp tests/evaluator.cpp tests/ntt.cpp)
+    add_executable(seal_cuda_test tests/arithmetic.cpp tests/evaluator.cpp tests/keys.cpp tests/ntt.cpp)
     target_include_directories(seal_cuda_test PRIVATE src)
     target_link_libraries(seal_cuda_test PRIVATE SEAL::seal_cuda CUDA::cudart GTest::gtest_main)
 endif()
@@ -37,13 +40,15 @@ if(SEAL_BUILD_BENCH)
     if(NOT TARGET benchmark::benchmark)
         find_package(benchmark CONFIG REQUIRED)
     endif()
-    add_executable(seal_cuda_bench bench/weighted_sum.cpp)
+    add_executable(seal_cuda_bench bench/weighted_sum.cpp bench/keys.cpp)
     target_link_libraries(seal_cuda_bench PRIVATE SEAL::seal_cuda benchmark::benchmark)
 endif()
 
 if(SEAL_BUILD_EXAMPLES)
     add_executable(seal_cuda_example examples/weighted_sum.cpp)
     target_link_libraries(seal_cuda_example PRIVATE SEAL::seal_cuda)
+    add_executable(seal_cuda_distance examples/distance.cpp)
+    target_link_libraries(seal_cuda_distance PRIVATE SEAL::seal_cuda)
 endif()
 
 # Keep CUDA dependencies out of the CPU package, even when both are installed.

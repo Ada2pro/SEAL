@@ -10,13 +10,6 @@ namespace seal::cuda::detail
     {
         constexpr unsigned threads = 256;
 
-        __device__ __forceinline__ void accumulate(Word a, Word b, Word &low, Word &high)
-        {
-            Word sum = low + a * b;
-            high += __umul64hi(a, b) + static_cast<Word>(sum < low);
-            low = sum;
-        }
-
         template <bool square>
         __global__ void multiply_two(
             std::size_t degree, const Prime *primes, const Word *left, const Word *right, Word *result)
@@ -39,7 +32,7 @@ namespace seal::cuda::detail
             }
             else
             {
-                accumulate(a1, b0, low, high);
+                add_product(a1, b0, low, high);
             }
             result[i] = multiply_mod(a0, b0, p);
             result[i + stride] = reduce_wide(low, high, p);
@@ -63,7 +56,7 @@ namespace seal::cuda::detail
             // At most 16 products of two 60-bit residues fit in a two-word accumulator.
             for (unsigned j = start; j <= k && j < left_size; j++)
             {
-                accumulate(left[i + j * stride], right[i + (k - j) * stride], low, high);
+                add_product(left[i + j * stride], right[i + (k - j) * stride], low, high);
             }
             result[i + k * stride] = reduce_wide(low, high, primes[blockIdx.y]);
         }

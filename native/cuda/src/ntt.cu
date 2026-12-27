@@ -172,7 +172,8 @@ namespace seal::cuda::detail
                 {
                     grid.x = tile >> log_width;
                     auto bytes = sizeof(Word) << (log_rows + log_width);
-                    tile_kernel<inverse, true, radix4><<<grid, threads, bytes, stream>>>(data, log_n, log_width, tables);
+                    tile_kernel<inverse, true, radix4>
+                        <<<grid, threads, bytes, stream>>>(data, log_n, log_width, tables);
                     check(cudaGetLastError(), "launch NTT column pass");
                 }
             };
@@ -223,8 +224,8 @@ namespace seal::cuda::detail
     void transform(Word *data, Shape shape, NTTView tables, bool inverse, cudaStream_t stream, NTTPlan plan)
     {
         if (!data || !tables.primes || !tables.forward || !tables.inverse || !tables.inverse_degree ||
-            shape.degree < 2 || shape.degree > (1U << 17) || (shape.degree & (shape.degree - 1)) ||
-            !shape.limbs || shape.limbs > 256 || !shape.batch || shape.batch > 65535 ||
+            shape.degree < 2 || shape.degree > (1U << 17) || (shape.degree & (shape.degree - 1)) || !shape.limbs ||
+            shape.limbs > 256 || !shape.batch || shape.batch > 65535 ||
             (plan != NTTPlan::radix4 && plan != NTTPlan::tiled && plan != NTTPlan::staged))
         {
             throw std::invalid_argument("invalid CUDA NTT arguments");
@@ -238,4 +239,4 @@ namespace seal::cuda::detail
             launch<false>(data, shape, tables, stream, plan);
         }
     }
-}
+} // namespace seal::cuda::detail

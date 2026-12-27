@@ -25,4 +25,4 @@ namespace seal::cuda::detail
     // Forward accepts [0,4q), inverse accepts [0,2q).
     void transform(
         Word *data, Shape shape, NTTView tables, bool inverse, cudaStream_t stream, NTTPlan plan = NTTPlan::radix4);
-}
+} // namespace seal::cuda::detail

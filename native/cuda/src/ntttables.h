@@ -2,9 +2,9 @@
 
 #pragma once
 
+#include "seal/util/ntt.h"
 #include "ntt.h"
 #include "runtime.h"
-#include "seal/util/ntt.h"
 
 namespace seal::cuda::detail
 {
@@ -21,4 +21,4 @@ namespace seal::cuda::detail
         std::size_t count_;
         Buffer<Multiplier> forward_, inverse_, inverse_degree_;
     };
-}
+} // namespace seal::cuda::detail

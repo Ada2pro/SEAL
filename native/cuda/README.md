@@ -21,6 +21,7 @@ cmake --build build-cuda --config Release --parallel
 build-cuda/bin/sealtest
 build-cuda/bin/seal_cuda_test
 build-cuda/bin/seal_cuda_example
+build-cuda/bin/seal_cuda_distance
 build-cuda/bin/seal_cuda_bench --benchmark_repetitions=11
 ```
 
@@ -70,14 +71,37 @@ Changing scale metadata with `set_scale` does not rescale coefficients.
 | `add_plain` | Same level and matching scales | Same ciphertext size and scale |
 | `multiply_plain` | Same level | Same ciphertext size, product scale |
 | `multiply`, `square` | Same level, valid output size and scale | Sum of component counts minus one, product scale |
+| `mod_switch_to`, `mod_switch_to_next` | Plaintext or ciphertext, valid target scale | Requested lower level, unchanged scale |
+| `rescale_to_next` | At least two data primes | Next level, scale divided by the dropped prime |
+| `relinearize` | Uploaded relinearization keys for all required powers | Two components, unchanged scale |
+| `apply_galois`, `rotate_vector`, `complex_conjugate` | Two components and matching Galois keys | Same level and scale |
 
-All operations preserve the parameter identifier and NTT form.
+All operations preserve NTT form. Only modulus switching and rescaling change the parameter identifier.
 Destinations may alias either ciphertext operand.
 Keep inputs under the same encryption key.
 A parameter identifier alone cannot establish key identity.
 This extension does not need access to a secret key.
 Encoding, encryption, decryption, serialization, and operations outside this table remain explicit host operations.
-For example, download before using the CPU evaluator to relinearize or rescale.
+
+## Evaluation keys
+
+The [distance example](examples/distance.cpp) evaluates sliding squared distances with a square,
+relinearization, rescaling, and a reduction across consecutive slots.
+Use native `KeyGenerator` or deserialize native keys on the host.
+`DeviceContext::upload` accepts `RelinKeys` and `GaloisKeys`.
+Generate only the rotations the application needs.
+Vector rotations prefer a direct key and otherwise use SEAL's signed power-of-two decomposition.
+An arbitrary Galois element requires its own key.
+
+For rotations first used at a lower level, call `device.append(keys, level, destination)`
+to import a disjoint set of elements with only the active moduli and the special prime.
+The packed storage per key is `16 * N * L * (L + 1)` bytes for degree N and L active primes at import.
+The same key is usable at all lower levels. Import rejects duplicates.
+Check `bytes()` on the resulting device keys for their storage cost.
+The key switching path uses SEAL's unsigned digits and special-prime rounding.
+It keeps the native evaluation key format on the host and requires no alternate key generator.
+Call `device.prepare_transforms()` to initialize NTT tables and inverses ahead of evaluation.
+Otherwise the first operation needing them performs initialization and uploads them synchronously.
 
 ## Execution and errors
 
@@ -104,12 +128,14 @@ There is no automatic CPU fallback.
 
 ## Measuring a workload
 
-The [benchmark](bench/weighted_sum.cpp) checks the output against native SEAL before timing.
-It compares identical weighted sums of 4 or 16 ciphertexts with one encoded coefficient per input.
+The benchmarks check outputs against native SEAL before timing.
+[Weighted sums](bench/weighted_sum.cpp) use 4 or 16 ciphertexts with one encoded coefficient per input.
+The [key switching workload](bench/keys.cpp) runs a square, relinearization, rescaling, rotation and conjugation.
+It retains evaluation keys on the device in both CUDA measurements and reports their storage separately.
 
 - `cpu` runs native SEAL with preallocated outputs.
-- `resident` uses pre-uploaded ciphertexts and plaintexts, including a synchronization after each sum.
-- `transfers` validates and uploads every argument, evaluates, and downloads a native ciphertext.
+- `resident` uses pre-uploaded ciphertexts and plaintexts, including a synchronization after each sequence.
+- `transfers` validates and uploads each ciphertext and plaintext, evaluates, and downloads a native ciphertext.
 
 All three use wall-clock time and exclude initial context construction, key generation, encoding, encryption, and decryption.
 Repeat the build with `SEAL_USE_INTEL_HEXL=ON` for an accelerated CPU comparison where supported.

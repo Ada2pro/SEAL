@@ -1,10 +1,10 @@
 // Licensed under the MIT license.
 
-#include "ntttables.h"
-#include "tables.h"
-#include "gtest/gtest.h"
 #include <algorithm>
 #include <random>
+#include "gtest/gtest.h"
+#include "ntttables.h"
+#include "tables.h"
 
 using namespace std;
 using namespace seal;
@@ -18,8 +18,8 @@ namespace
         auto pos = mismatch(expected.begin(), expected.end(), actual.begin());
         if (pos.first != expected.end())
         {
-            FAIL() << "coefficient " << distance(expected.begin(), pos.first) << ", expected " << *pos.first
-                   << ", got " << *pos.second;
+            FAIL() << "coefficient " << distance(expected.begin(), pos.first) << ", expected " << *pos.first << ", got "
+                   << *pos.second;
         }
     }
 
@@ -132,4 +132,4 @@ namespace
             ASSERT_NO_FATAL_FAILURE(equal_coefficients(expected, actual));
         }
     }
-}
+} // namespace

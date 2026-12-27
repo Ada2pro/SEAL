@@ -50,4 +50,4 @@ namespace seal::cuda::detail
         return { primes + first, forward_.data() + first * degree_, inverse_.data() + first * degree_,
                  inverse_degree_.data() + first };
     }
-}
+} // namespace seal::cuda::detail

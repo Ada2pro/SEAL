@@ -3,6 +3,7 @@
 #pragma once
 
 #include "seal/cuda.h"
+#include "ntttables.h"
 #include "runtime.h"
 #include "tables.h"
 
@@ -16,10 +17,15 @@ namespace seal::cuda::detail
 
         void synchronize();
 
+        void prepare_transforms();
+
         SEALContext context;
         Stream stream;
         Buffer<Prime> primes{ stream };
         Buffer<Word> scratch{ stream };
+        Buffer<Word> workspace{ stream };
+        Buffer<Multiplier> inverses{ stream };
+        std::unique_ptr<NTTTables> transforms;
 #ifdef SEAL_THROW_ON_TRANSPARENT_CIPHERTEXT
         Buffer<unsigned> transparent{ stream };
 #endif
