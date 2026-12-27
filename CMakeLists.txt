@@ -706,6 +706,12 @@ if(SEAL_BUILD_BENCH)
     add_subdirectory(native/bench)
 endif()
 
+option(SEAL_USE_CUDA "Build the optional CUDA extension" OFF)
+if(SEAL_USE_CUDA)
+    enable_language(CUDA)
+    add_subdirectory(native/cuda)
+endif()
+
 #######################################
 # Configure SEALNet and NuGet package #
 #######################################
