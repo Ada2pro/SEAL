@@ -11,6 +11,11 @@
 
 namespace seal::cuda
 {
+    namespace ckks
+    {
+        class ModulusRaise;
+    }
+
     namespace detail
     {
         struct State;
@@ -55,6 +60,7 @@ namespace seal::cuda
     private:
         friend class DeviceContext;
         friend class Evaluator;
+        friend class ckks::ModulusRaise;
 
         std::unique_ptr<detail::Storage> storage_;
     };
@@ -147,6 +153,7 @@ namespace seal::cuda
 
     private:
         friend class Evaluator;
+        friend class ckks::ModulusRaise;
 
         std::shared_ptr<detail::State> state_;
     };
