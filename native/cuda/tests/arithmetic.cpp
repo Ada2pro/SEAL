@@ -1,12 +1,12 @@
 // Licensed under the MIT license.
 
-#include "runtime.h"
-#include "tables.h"
-#include "gtest/gtest.h"
 #include <algorithm>
 #include <array>
 #include <random>
 #include <vector>
+#include "gtest/gtest.h"
+#include "runtime.h"
+#include "tables.h"
 
 using namespace std;
 using namespace seal;
@@ -142,4 +142,4 @@ namespace
         EXPECT_TRUE(all_of(host_a.begin(), host_a.end(), [](Word x) { return x == 0x0101010101010101ULL; }));
         EXPECT_TRUE(all_of(host_b.begin(), host_b.end(), [](Word x) { return x == 0x0202020202020202ULL; }));
     }
-}
+} // namespace

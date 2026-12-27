@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include "arithmetic.h"
 #include "seal/modulus.h"
 #include "seal/util/uintarithsmallmod.h"
 #include <vector>
+#include "arithmetic.h"
 
 namespace seal::cuda::detail
 {
@@ -30,4 +30,4 @@ namespace seal::cuda::detail
         operand.set(value, modulus);
         return { operand.operand, operand.quotient };
     }
-}
+} // namespace seal::cuda::detail

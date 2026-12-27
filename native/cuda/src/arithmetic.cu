@@ -1,8 +1,8 @@
 // Licensed under the MIT license.
 
+#include <type_traits>
 #include "modular.cuh"
 #include "runtime.h"
-#include <type_traits>
 
 namespace seal::cuda::detail
 {
@@ -40,6 +40,10 @@ namespace seal::cuda::detail
             {
                 result[index] = multiply_mod(a, right[index], p);
             }
+            else if constexpr (op == Operation::product_plain)
+            {
+                result[index] = multiply_mod(a, right[limb * degree + offset], p);
+            }
             else if constexpr (op == Operation::scalar)
             {
                 result[index] = multiply_mod(a, scalars[limb], p.value);
@@ -55,18 +59,20 @@ namespace seal::cuda::detail
         Operation operation, Shape shape, const Prime *primes, const Word *left, const Word *right, Word *result,
         cudaStream_t stream, const Multiplier *scalars)
     {
-        if (!shape.degree || shape.degree > (1U << 17) || !shape.limbs || shape.limbs > 256 ||
-            !shape.batch || shape.batch > 65535 || !left || !result || !primes ||
-            (operation == Operation::scalar && !scalars) ||
-            ((operation == Operation::add || operation == Operation::sub || operation == Operation::product) && !right))
+        if (!shape.degree || shape.degree > (1U << 17) || !shape.limbs || shape.limbs > 256 || !shape.batch ||
+            shape.batch > 65535 || !left || !result || !primes || (operation == Operation::scalar && !scalars) ||
+            ((operation == Operation::add || operation == Operation::sub || operation == Operation::product ||
+              operation == Operation::product_plain) &&
+             !right))
         {
             throw std::invalid_argument("invalid CUDA arithmetic operands");
         }
-        dim3 grid(static_cast<unsigned>((shape.degree + threads - 1) / threads),
-                  static_cast<unsigned>(shape.limbs), static_cast<unsigned>(shape.batch));
+        dim3 grid(
+            static_cast<unsigned>((shape.degree + threads - 1) / threads), static_cast<unsigned>(shape.limbs),
+            static_cast<unsigned>(shape.batch));
         auto launch = [&](auto op) {
-            arithmetic_kernel<decltype(op)::value><<<grid, threads, 0, stream>>>(
-                shape.degree, primes, left, right, result, scalars);
+            arithmetic_kernel<decltype(op)::value>
+                <<<grid, threads, 0, stream>>>(shape.degree, primes, left, right, result, scalars);
         };
         switch (operation)
         {
@@ -82,6 +88,9 @@ namespace seal::cuda::detail
         case Operation::product:
             launch(std::integral_constant<Operation, Operation::product>{});
             break;
+        case Operation::product_plain:
+            launch(std::integral_constant<Operation, Operation::product_plain>{});
+            break;
         case Operation::scalar:
             launch(std::integral_constant<Operation, Operation::scalar>{});
             break;
@@ -93,4 +102,4 @@ namespace seal::cuda::detail
         }
         check(cudaGetLastError(), "launch arithmetic kernel");
     }
-}
+} // namespace seal::cuda::detail

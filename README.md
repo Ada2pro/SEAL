@@ -118,6 +118,7 @@ The optional dependencies and their tested versions (other versions may work as 
 | Optional dependency                                    | Tested version | Use                                              |
 | ------------------------------------------------------ | -------------- | ------------------------------------------------ |
 | [Intel HEXL](https://github.com/IntelLabs/hexl)        | 1.2.6          | Acceleration of low-level kernels                |
+| [CUDA Toolkit](https://developer.nvidia.com/cuda-toolkit) | 13.5        | [Device-resident CKKS evaluation](native/cuda/)  |
 | [Microsoft GSL](https://github.com/microsoft/GSL)      | 5.0.1          | API extensions                                   |
 | [ZLIB](https://github.com/madler/zlib)                 | 1.4            | Compressed serialization                         |
 | [Zstandard](https://github.com/facebook/zstd)          | 1.6.0          | Compressed serialization (much faster than ZLIB) |
@@ -512,6 +513,7 @@ The following options can be used with CMake to configure the build. The default
 | SEAL_BUILD_BENCH       | ON / **OFF**                                                 | Build the performance benchmark.                                                                                                                                                                       |
 | SEAL_BUILD_DEPS        | **ON** / OFF                                                 | Set to `ON` to automatically download and build [optional dependencies](#optional-dependencies); otherwise CMake will attempt to locate pre-installed dependencies.                                    |
 | SEAL_USE_INTEL_HEXL    | ON / **OFF**                                                 | Set to `ON` to use Intel HEXL for low-level kernels. This improves performance only on processors with AVX-512; see [Intel HEXL](#intel-hexl).                                                         |
+| SEAL_USE_CUDA          | ON / **OFF**                                                 | Build the separate [CUDA extension for CKKS](native/cuda/). Requires an installed CUDA Toolkit.                                                                                                         |
 | SEAL_USE_MSGSL         | **ON** / OFF                                                 | Build with Microsoft GSL support.                                                                                                                                                                      |
 | SEAL_USE_ZLIB          | ON / **OFF**                                                 | Build with ZLIB support.                                                                                                                                                                               |
 | SEAL_USE_ZSTD          | ON / **OFF**                                                 | Build with Zstandard support.                                                                                                                                                                          |
