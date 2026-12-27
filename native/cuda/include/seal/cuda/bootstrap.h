@@ -13,6 +13,7 @@ namespace seal::cuda::ckks
         std::vector<DFTLayer> coeff_to_slot{ { 7, 0x1p45 }, { 7, 0x1p49 } };
         EvalModParameters eval_mod{ 352.0, 6, 6, 0x1p40 };
         std::vector<DFTLayer> slot_to_coeff{ { 7, 0x1p38 }, { 7, 0x1p36 } };
+        TransformStrategy strategy = TransformStrategy::baby_step_giant_step;
     };
 
     struct BootstrapExample

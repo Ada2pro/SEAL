@@ -32,7 +32,8 @@ namespace seal::cuda::ckks
     enum class TransformStrategy
     {
         direct,
-        baby_step_giant_step
+        baby_step_giant_step,
+        fused_baby_step_giant_step
     };
 
     struct TransformInfo

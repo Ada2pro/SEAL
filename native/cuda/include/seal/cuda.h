@@ -14,7 +14,8 @@ namespace seal::cuda
     namespace ckks
     {
         class ModulusRaise;
-    }
+        class LinearTransformPlan;
+    } // namespace ckks
 
     namespace detail
     {
@@ -61,6 +62,7 @@ namespace seal::cuda
         friend class DeviceContext;
         friend class Evaluator;
         friend class ckks::ModulusRaise;
+        friend class ckks::LinearTransformPlan;
 
         std::unique_ptr<detail::Storage> storage_;
     };
@@ -154,6 +156,7 @@ namespace seal::cuda
     private:
         friend class Evaluator;
         friend class ckks::ModulusRaise;
+        friend class ckks::LinearTransformPlan;
 
         std::shared_ptr<detail::State> state_;
     };

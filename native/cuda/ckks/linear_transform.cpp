@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include "diagonal.h"
 #include "state.h"
 
 using namespace std;
@@ -34,7 +35,8 @@ namespace seal::cuda::ckks
             {
                 return 1;
             }
-            if (strategy != TransformStrategy::baby_step_giant_step)
+            if (strategy != TransformStrategy::baby_step_giant_step &&
+                strategy != TransformStrategy::fused_baby_step_giant_step)
             {
                 throw invalid_argument("unknown transform strategy");
             }
@@ -143,7 +145,8 @@ namespace seal::cuda::ckks
             const DeviceContext &device, parms_id_type id, double input_scale, double output_scale,
             const Diagonals &diagonals, TransformStrategy strategy, bool logical)
             : evaluator(device), rotations(device.context()), level(id), source_scale(input_scale),
-              result_scale(output_scale)
+              result_scale(output_scale), state(device.state_),
+              fused(strategy == TransformStrategy::fused_baby_step_giant_step)
         {
             auto data = data_level(device.context(), id);
             auto next = data->next_context_data();
@@ -219,6 +222,8 @@ namespace seal::cuda::ckks
         parms_id_type level;
         double source_scale;
         double result_scale;
+        shared_ptr<detail::State> state;
+        bool fused;
         vector<uint32_t> babies;
         vector<Group> groups;
     };
@@ -266,16 +271,43 @@ namespace seal::cuda::ckks
         bool first_group = true;
         for (auto &group : plan.groups)
         {
-            bool first_term = true;
-            for (auto &term : group.terms)
+            if (plan.fused && group.terms.size() > 1 && group.terms.size() <= detail::DiagonalGroup::capacity)
             {
-                auto &x = term.baby ? work.babies_[term.baby - 1] : input;
-                gpu.multiply_plain(x, term.diagonal, first_term ? work.group_ : work.term_);
-                if (!first_term)
+                auto &source = detail::read(input.storage_, plan.state);
+                auto &target = detail::write(work.group_.storage_, plan.state);
+                detail::DiagonalGroup batch{};
+                unsigned count = 0;
+                for (auto &term : group.terms)
                 {
-                    gpu.add(work.group_, work.term_, work.group_);
+                    auto &x = term.baby ? work.babies_[term.baby - 1] : input;
+                    batch.inputs[count] = detail::read(x.storage_, plan.state).words.data();
+                    batch.weights[count] = detail::read(term.diagonal.storage_, plan.state).words.data();
+                    count++;
                 }
-                first_term = false;
+                auto scale = source.scale * group.terms.front().diagonal.scale();
+                detail::Output result(target, source.level, 2, scale, false);
+                unsigned *transparent = nullptr;
+#ifdef SEAL_THROW_ON_TRANSPARENT_CIPHERTEXT
+                transparent = plan.state->transparent.data();
+#endif
+                detail::diagonal_product(
+                    batch, count, { source.degree(), source.limbs(), 2 }, plan.state->primes.data(), result.data(),
+                    transparent, plan.state->stream.get());
+                result.commit();
+            }
+            else
+            {
+                bool first_term = true;
+                for (auto &term : group.terms)
+                {
+                    auto &x = term.baby ? work.babies_[term.baby - 1] : input;
+                    gpu.multiply_plain(x, term.diagonal, first_term ? work.group_ : work.term_);
+                    if (!first_term)
+                    {
+                        gpu.add(work.group_, work.term_, work.group_);
+                    }
+                    first_term = false;
+                }
             }
             if (group.element)
             {

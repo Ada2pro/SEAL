@@ -102,6 +102,20 @@ namespace
             EXPECT_EQ(x.chain_index(), 1U);
             compare(device, decryptor, encoder, x, reference, 1e-5);
             EXPECT_THROW(plan.apply(x, keys, x, workspace), invalid_argument);
+            if (strategy == TransformStrategy::baby_step_giant_step)
+            {
+                LinearTransformPlan fused(
+                    device, host.parms_id(), host.scale(), 0x1p38, diagonals,
+                    TransformStrategy::fused_baby_step_giant_step);
+                auto y = device.upload(host);
+                fused.apply(y, keys, y, workspace);
+                auto a = device.download(x), b = device.download(y);
+                ASSERT_EQ(a.parms_id(), b.parms_id());
+                ASSERT_EQ(a.scale(), b.scale());
+                ASSERT_EQ(a.size(), b.size());
+                size_t words = a.size() * a.poly_modulus_degree() * a.coeff_modulus_size();
+                EXPECT_TRUE(equal(a.data(), a.data() + words, b.data()));
+            }
         }
     }
 

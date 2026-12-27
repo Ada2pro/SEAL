@@ -66,10 +66,10 @@ namespace seal::cuda::ckks
         Impl(const DeviceContext &device, const BootstrapParameters &p)
             : bottom(device.context().last_parms_id()), scale(p.scale), q0(validate(device.context(), p)),
               raise(device), c2s(device, { DFTDirection::coeff_to_slot, device.context().first_parms_id(), q0,
-                                           p.coeff_to_slot, 1.0 / p.eval_mod.range }),
+                                           p.coeff_to_slot, 1.0 / p.eval_mod.range, p.strategy }),
               reduction(device, c2s.output_level(), c2s.output_scale(), p.eval_mod),
               s2c(device, { DFTDirection::slot_to_coeff, reduction.output_level(), reduction.output_scale(),
-                            p.slot_to_coeff, q0 / (2 * acos(-1.0) * scale) }),
+                            p.slot_to_coeff, q0 / (2 * acos(-1.0) * scale), p.strategy }),
               rotations(c2s.rotations())
         {
             rotations.merge(s2c.rotations());
